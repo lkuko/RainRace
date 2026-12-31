@@ -204,9 +204,9 @@ export function bindKeys(
     const n = map.changes;
     el('keyCount').textContent = n ? '已改 ' + n + ' 项' : '默认';
     reset.disabled = !n;
-    el('keyBrake').textContent = map.sharedBrake
-      ? '入弯时短按后刹配合转向甩尾。出现侧踢提示时，同一按键连按三次出脚。'
-      : '入弯时短按后刹配合转向甩尾。后刹和侧踢也可设为同一个键。';
+    el('keyBrake').textContent = '转弯时短按后刹甩尾，长按减速。' + (map.sharedBrake
+      ? '出现侧踢提示时，同一按键连按三次出脚。'
+      : '后刹和侧踢也可设为同一个键。');
     buttons.forEach((b, i) => {
       const a = actions[i];
       b.setAttribute('aria-expanded', String(active === a));

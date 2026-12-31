@@ -11,6 +11,8 @@ import { sampleRouteEffects } from '../race/route-effects';
 
 export const G = 15;
 export const DRIFT_SPEED = 8;
+const REAR_TAP = .2;
+const REAR_HOLD = .5;
 export const WHEELBASE = 1.48;
 // Ignore the outer 12 cm of a glancing overlap with scenery. Rider-to-rider
 // contact still uses the full handlebars and wheelbase.
@@ -32,8 +34,8 @@ export interface Controls {
   brake: number;
   rearBrake?: boolean;
   drift?: boolean;
-  /** Requested lean, independent of the steering assist's countersteer. */
-  driftSide?: number;
+  /** Raw player direction, independent of steering response and assistance. */
+  riderSteer?: number;
   /** + steers right. */
   steer: number;
   /** + leans forward (nose down in the air). */
@@ -112,6 +114,8 @@ export class Bike {
   vT = 0; vL = 0;
   load = G;
   slide = 0;
+  private rearHeld = 0;
+  private rearSliding = false;
   drift = 0;
   private driftSide = 0;
   // Undefined means ready, zero means the slide is over and needs a release.
@@ -206,6 +210,8 @@ export class Bike {
     this.cF = this.cR = SAG;
     this.gF = this.gR = true;
     this.air = this.crashed = this.wobble = this.boost = this.rail = this.compose = this.preload = this.slide = this.steer = 0;
+    this.rearHeld = 0;
+    this.rearSliding = false;
     this.drift = this.driftSide = 0;
     this.driftRemaining = undefined;
     this.kickT = this.kickCd = this.shaken = this.flinch = 0;
@@ -300,6 +306,10 @@ export class Bike {
     return Math.abs(steer) > 0.45 && this.speed > 7 ? 'RAIL' : 'SURGE';
   }
 
+  releaseRearBrake() {
+    this.rearHeld = 0;
+  }
+
   private updateDrift(dt: number, c: Controls) {
     const canHold = c.drift && !c.rearBrake && !c.brake && this.gR && this.vT >= DRIFT_SPEED;
     if (canHold && !this.driftRecovering) {
@@ -309,7 +319,7 @@ export class Bike {
       const scrub = smooth(3, 8, Math.abs(this.vL));
       this.driftRemaining = Math.max(0, this.driftRemaining - dt * (1 + 0.45 * scrub));
       // Keep the rider's chosen lean when the assist countersteers.
-      const side = c.driftSide ?? c.steer;
+      const side = c.riderSteer ?? c.steer;
       this.driftSide = Math.sign(side) || this.driftSide ||
         Math.sign(Math.abs(this.steer) > 0.15 ? this.steer : -this.proj.d) || 1;
     } else if (this.driftRemaining !== undefined) {
@@ -330,8 +340,10 @@ export class Bike {
     const T = this.terrain, sp = this.spec, assist = sp.assist;
     this.throttle = c.throttle;
     this.brake = c.brake;
+    // Cross neutral faster only when the rider is actively reversing the bars.
+    const countering = this.grounded && (c.riderSteer ?? 0) * this.steer < 0 && c.steer * this.steer < 0;
     const sRate = c.steer === 0 ? 9.5 : Math.sign(c.steer) !== Math.sign(this.steer) ? 11 : 6;
-    this.steer = approach(this.steer, c.steer, sRate * dt);
+    this.steer = approach(this.steer, c.steer, (countering ? 16 : sRate) * dt);
     this.lean = approach(this.lean, c.lean, 7 * dt);
     if (this.frozen) {
       this.rpm = damp(this.rpm, 0.12 + c.throttle * 0.8, 9, dt);
@@ -458,6 +470,10 @@ export class Bike {
     this.vL = vL;
     this.speed = Math.hypot(this.vx, this.vy, this.vz);
     const drifting = this.updateDrift(dt, c);
+    const rear = !!c.rearBrake && this.gR;
+    // A bump can lift the tyre briefly without the rider releasing the brake.
+    if (!c.rearBrake) this.rearHeld = 0;
+    else if (rear) this.rearHeld = Math.min(REAR_HOLD, this.rearHeld + dt);
     this.engine(dt, c);
     if (c.flow) this.useFlow(c);
     if (c.tech) this.technique(nx, ny, nz, tx, ty, tz);
@@ -504,15 +520,17 @@ export class Bike {
       }
       const shoulder = smooth(.25, 4.5, edge);
       drag += shoulder * Math.min(2.8, Math.abs(vT) * 0.18);
-      if (this.slide > 0.2) drag += 1.4 * this.slide;
+      // A tap flicks the rear out. Sustained pressure restores braking and
+      // side grip together, without losing straight-line braking drag.
+      const lock = rear ? smooth(5, 13, vT) : 0;
+      const pressure = rear ? smooth(REAR_TAP, REAR_HOLD, this.rearHeld) : 0;
+      const rearSlip = lock * (1 - pressure);
+      const scrub = lerp(this.slide, lock, pressure);
+      if (scrub > 0.2) drag += 1.4 * scrub;
       // A sliding rear tyre transmits less drive and loses speed to scrub.
       drive *= 1 - 0.5 * this.drift;
       drag += 0.3 * Math.abs(vL) * this.drift;
-      // A slow rear stop keeps its bite. At speed, steering a locked rear
-      // tyre trades longitudinal braking for a controlled yaw into the turn.
-      const rear = c.rearBrake && this.gR;
-      const lock = rear ? smooth(5, 13, vT) : 0;
-      const tail = lock * (1 - c.brake) * smooth(0, .65, Math.abs(this.steer));
+      const tail = rearSlip * (1 - c.brake) * smooth(0, .65, Math.abs(this.steer));
       const rearForce = rear ? .46 - .31 * tail * smooth(6, 23, vT) : 0;
       const brake = Math.max(c.brake, rearForce) * sp.brake * Math.min(1, mu + 0.12);
       const slow = Math.min((brake + drag) * dt, Math.abs(vT)) * Math.sign(vT);
@@ -523,9 +541,13 @@ export class Bike {
       torque += ((drive - (vT > 1 ? brake : 0)) * 0.12) / INERTIA;
 
       // -------- lateral grip and steering
-      const slideTarget = drifting ? 1 : rear ? lock :
-        c.throttle > 0.7 && this.slide > 0.15 && Math.abs(vL) > 1.2 ? 0.5 : 0;
-      this.slide = damp(this.slide, slideTarget, drifting || lock ? 7 : 4, dt);
+      // Reopening the throttle must not sustain a rear-brake slide. A new
+      // timed drift takes ownership immediately and keeps its own recovery.
+      this.rearSliding = rear || (this.rearSliding && !drifting && this.slide > .01);
+      const powerSlide = !this.rearSliding && c.throttle > .7 && this.slide > .15 && Math.abs(vL) > 1.2;
+      const slideTarget = drifting ? 1 : rear ? rearSlip : powerSlide ? .5 : 0;
+      const regrip = this.rearSliding && this.slide > slideTarget;
+      this.slide = damp(this.slide, slideTarget, regrip ? 12 : drifting || rearSlip ? 7 : 4, dt);
       // Braking uses part of the tyre's grip budget. The rear brake also frees
       // the tail to rotate into a turn, at the cost of lateral stability.
       mu *= (1 - 0.34 * this.slide) * Math.sqrt(1 - 0.55 * c.brake * c.brake);

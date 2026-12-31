@@ -122,6 +122,23 @@ describe('steering response', () => {
     expect(direct).toBeLessThan(1.5);
   });
 
+  it.each([-1, 1])('keeps the tap light, reaches full lock promptly and reverses through neutral (side %i)', side => {
+    const s = new Session('PINE');
+    s.assist = false;
+    s.bike.place(s.course.startS, 0, 22);
+    const turn = { ...go, right: side > 0, left: side < 0 };
+    for (let i = 0; i < 12; i++) s.step(turn);
+    expect(s.bike.steer * side).toBeGreaterThan(.3);
+    expect(s.bike.steer * side).toBeLessThan(.4);
+    for (let i = 12; i < 30; i++) s.step(turn);
+    expect(s.bike.steer * side).toBeCloseTo(1);
+    const reverse = { ...go, left: turn.right, right: turn.left };
+    for (let i = 0; i < 8; i++) s.step(reverse);
+    expect(s.bike.steer * side).toBeLessThan(0);
+    expect(s.bike.steer * side).toBeGreaterThan(-.2);
+    expect(s.fall.active).toBe(false);
+  });
+
   it.each([true, false])('allows small corrections without sacrificing a long turn (assist = %s)', (assist) => {
     const s = new Session();
     s.assist = assist;

@@ -1,4 +1,4 @@
-import { clamp, smooth, wrapPi } from '../core/math';
+import { clamp, wrapPi } from '../core/math';
 import type { RunMode, TrackId } from '../data/tracks';
 import { getRoute } from '../data/routes';
 import { Bike, G, STOCK, idle, type Controls } from '../sim/bike';
@@ -17,7 +17,7 @@ import { coastOffset, COAST_PATH } from '../world/coast';
 import { PineRun } from './pine-run';
 import { QuarryRun } from './quarry-run';
 import { pineOffset } from '../world/pine';
-import { assistedSteer } from './steering';
+import { assistedSteer, progressiveSteer } from './steering';
 export { STEP };
 
 // Only the immutable authored routes are shared. Terrain samples, obstacles in
@@ -232,17 +232,11 @@ export class Session {
   }
 
   private stick(direction: number, rear: boolean) {
-    const v = Math.max(0, this.bike.vT);
-    // Approximate a short thumbstick throw on a tapped key. A held key
-    // still gets the full range, with no delay on release or reversal.
     if (!direction || direction * this.turnHeld < 0) this.turnHeld = 0;
     this.turnHeld = clamp(this.turnHeld + direction * STEP, -7, 7);
-    if (this.progressive && direction && !rear) {
-      // The input curve is shared. Assistance only adds a small line correction.
-      const weight = smooth(3, 19, v) * 0.78;
-      direction *= 1 - weight * (1 - smooth(0.025, 0.32, Math.abs(this.turnHeld)));
-    }
-    return direction;
+    // A rear-brake flick needs the full request from the start.
+    if (!this.progressive || !direction || rear) return direction;
+    return progressiveSteer(direction, Math.abs(this.turnHeld), this.bike.vT);
   }
 
   private selectRoute(direction: number, rear: boolean) {
@@ -323,6 +317,7 @@ export class Session {
   releaseTurn() {
     this.neon?.release();
     this.turnHeld = 0;
+    this.bike.releaseRearBrake();
   }
 
   step(input: RiderInput, rivalS = -Infinity) {
@@ -347,7 +342,7 @@ export class Session {
     u.rearBrake = input.rear;
     const direction = Number(input.right) - Number(input.left);
     u.drift = input.drift;
-    u.driftSide = direction;
+    u.riderSteer = direction;
     if (!this.neon) this.selectRoute(direction, input.rear);
     this.drive(u, this.stick(direction, input.rear), !!input.boost);
     b.spec.assist = this.assist ? STOCK.assist : 0;

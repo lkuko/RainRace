@@ -1,4 +1,5 @@
 import { Session, STEP, type RiderInput } from './race/session';
+import { FULL_STEER_TIME } from './race/steering';
 import { DRIFT_SPEED } from './sim/bike';
 import { Stage } from './render/stage';
 import { bindKeys, type Action } from './bindings';
@@ -154,7 +155,7 @@ async function boot() {
     text(
       'steeringHelp',
       s.progressive
-        ? '高速轻点可微调，按住约 0.32 秒达到完整转向输入。'
+        ? `高速轻点可微调，按住约 ${FULL_STEER_TIME} 秒达到完整转向输入。`
         : '按下即给出完整转向输入，高速轻点时更灵敏。',
     );
   }
@@ -1052,7 +1053,7 @@ async function boot() {
       cue = { id: 'air', kind: 'surface', text: '腾空 ' + s.bike.air.toFixed(1) + ' 秒' };
     } else if (roadCue?.kind !== 'hazard' && !roadCue?.id.startsWith('precision-')) {
       let handling = '';
-      if (control.rear) handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 配合转向甩尾';
+      if (control.rear) handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 短按甩尾，长按减速';
       else if (s.bike.driftRecovering) handling = control.drift ? `松开 ${driftKey()}，回正后再按` : '回正中';
       else if (s.bike.drift > 0) handling = '漂移侧滑';
       else if (control.drift && !control.brake && s.bike.gR && s.bike.vT < DRIFT_SPEED)

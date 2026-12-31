@@ -9,12 +9,12 @@ const go = { gas: true, brake: false, left: false, right: false, rear: false };
 const slide = { ...go, drift: true };
 
 describe('speed-sensitive rear brake', () => {
-  function entry(speed: number, side: number, assist: boolean, brake = false) {
+  function entry(speed: number, side: number, assist: boolean, { brake = false, ticks = 42 } = {}) {
     const s = new Session('PINE'), b = s.bike;
     s.assist = assist;
     b.place(s.course.startS, 0, speed);
     const input = { ...go, rear: true, brake, left: side < 0, right: side > 0 };
-    for (let i = 0; i < 42; i++) s.step(input);
+    for (let i = 0; i < ticks; i++) s.step(input);
     expect(s.fall.active).toBe(false);
     expect(b.drift).toBe(0);
     return { speed: b.speed, slip: -side * b.vL, angle: Math.abs(Math.atan2(b.vL, b.vT)), slide: b.slide };
@@ -28,7 +28,7 @@ describe('speed-sensitive rear brake', () => {
       expect(medium.slip).toBeGreaterThan(1);
       expect(fast.slip).toBeGreaterThan(medium.slip + 1);
       expect(fast.angle).toBeGreaterThan(medium.angle);
-      expect(fast.speed).toBeGreaterThan(entry(24, side, assist, true).speed);
+      expect(fast.speed).toBeGreaterThan(entry(24, side, assist, { brake: true }).speed);
     }
   });
 
@@ -42,6 +42,65 @@ describe('speed-sensitive rear brake', () => {
     for (let i = 0; i < 12; i++) s.step({ ...go, rear: true, right: true });
     expect(b.gR).toBe(false);
     expect(b.slide).toBe(0);
+  });
+
+  it('preserves more speed on a short flick than a straight rear-brake stop', () => {
+    const tap = entry(24, -1, false, { ticks: 24 });
+    expect(tap.speed).toBeGreaterThan(entry(24, 0, false, { ticks: 24 }).speed);
+    expect(tap.slip).toBeGreaterThan(1);
+  });
+
+  it('brakes and regains grip during a sustained turn in the forest hairpin', () => {
+    const s = new Session('PINE'), b = s.bike;
+    s.distance = 220;
+    b.place(s.course.startS + s.distance, 0, 24);
+    const turn = { ...go, rear: true, left: true };
+    for (let i = 0; i < 24; i++) s.step(turn);
+    expect(b.slide).toBeGreaterThan(.7);
+    expect(b.vL).toBeGreaterThan(0);
+    const entrySpeed = b.speed;
+    for (let i = 24; i < 42; i++) s.step(turn);
+    expect(b.slide).toBeGreaterThan(.5);
+    for (let i = 42; i < 90; i++) s.step(turn);
+    expect(b.speed).toBeLessThan(entrySpeed - 3.5);
+    expect(b.slide).toBeLessThan(.1);
+    expect(b.drift).toBe(0);
+    expect(Math.abs(b.proj.d)).toBeLessThan(s.course.hw);
+    expect(s.fall.active).toBe(false);
+  });
+
+  it.each([true, false])('recovers grip when releasing and countersteering, gas=%s', gas => {
+    const s = new Session('PINE'), b = s.bike;
+    b.place(s.course.startS, 0, 24);
+    const turn = { ...go, rear: true, right: true };
+    for (let i = 0; i < 24; i++) s.step(turn);
+    expect(b.slide).toBeGreaterThan(.7);
+    const back = { ...go, gas, left: true };
+    for (let i = 0; i < 24; i++) s.step(back);
+    expect(b.steer).toBeLessThan(0);
+    expect(b.slide).toBeLessThan(.1);
+    expect(b.drift).toBe(0);
+    expect(s.fall.active).toBe(false);
+  });
+
+  it.each(['key up', 'focus loss'])('keeps braking over a bump and starts a fresh flick after %s', release => {
+    const s = new Session('PINE'), b = s.bike;
+    b.place(s.course.startS, 0, 26);
+    const stop = { ...go, rear: true };
+    for (let i = 0; i < 84; i++) s.step(stop);
+    b.y += .25;
+    s.step(stop);
+    expect(b.gR).toBe(false);
+    b.y -= .25;
+    const turn = { ...stop, right: true };
+    for (let i = 0; i < 24; i++) s.step(turn);
+    expect(b.gR).toBe(true);
+    expect(b.slide).toBeLessThan(.1);
+    if (release === 'key up') s.step(go);
+    else s.releaseTurn();
+    for (let i = 0; i < 24; i++) s.step(turn);
+    expect(b.slide).toBeGreaterThan(.7);
+    expect(s.fall.active).toBe(false);
   });
 });
 
