@@ -24,6 +24,8 @@ export const TRAVEL = 0.32;
 export const SAG = 0.1;
 const K = G / 2 / SAG;
 const INERTIA = 0.44;
+// Limit the extra turn around the planted front tyre, in radians per second.
+const REAR_TURN_LIMIT = 1.05;
 
 export type TrickId = 'NO_HANDER' | 'CAN_CAN' | 'SUPERMAN' | 'SEAT_GRAB' | 'SPIN';
 
@@ -311,6 +313,17 @@ export class Bike {
     this.rearSlideSpeed = 0;
   }
 
+  // Rotate around the road normal so tightening a turn preserves both
+  // speed and suspension motion, including on banked roads. Positive is right.
+  private turnAlongRoad(angle: number, nx: number, ny: number, nz: number) {
+    const { vx, vy, vz } = this;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const normal = (vx * nx + vy * ny + vz * nz) * (1 - c);
+    this.vx = vx * c + (vy * nz - vz * ny) * s + nx * normal;
+    this.vy = vy * c + (vz * nx - vx * nz) * s + ny * normal;
+    this.vz = vz * c + (vx * ny - vy * nx) * s + nz * normal;
+  }
+
   private updateDrift(dt: number, c: Controls) {
     const canHold = c.drift && !c.rearBrake && !c.brake && this.gR && this.vT >= DRIFT_SPEED;
     if (canHold && !this.driftRecovering) {
@@ -481,6 +494,7 @@ export class Bike {
     if (c.flow) this.useFlow(c);
     if (c.tech) this.technique(nx, ny, nz, tx, ty, tz);
 
+    let rearTurn = 0;
     if (ground) {
       this.coyote = 0.13;
       this.air = 0;
@@ -564,6 +578,13 @@ export class Bike {
       this.vx += lx * fix + tx * forward;
       this.vy += ly * fix + ty * forward;
       this.vz += lz * fix + tz * forward;
+      // Turn the path and chassis together. The slip controller below
+      // sets the angle between them independently of the turn radius.
+      if (tail && this.gF && vT > 3) {
+        const rate = Math.min(REAR_TURN_LIMIT, 1.9 * latCap / Math.max(this.speed, 5));
+        rearTurn = this.steer * tail * rate * smooth(3, 10, vT) * (1 - this.drift);
+        this.turnAlongRoad(rearTurn * dt, nx, ny, nz);
+      }
       const bank = G * Math.max(0, rn * Math.sign(this.steer));
       const rMax = Math.min(Math.abs(vT) / 3.6, ((latCap + bank * 0.8) / Math.max(Math.abs(vT), 3.5)) * (1 + 0.55 * this.slide), 3.0);
       let wT = -this.steer * rMax * (this.gF ? 1 : 0.45) * (1 + 0.4 * this.slide);
@@ -589,7 +610,7 @@ export class Bike {
       wT -= .3 * windSide * Math.abs(routeEffects.crosswind) / Math.max(speed, 12);
       if (this.wobble > 0) wT += Math.sin(this.tick * 0.22) * this.wobble * 0.9;
       this.wYaw = damp(this.wYaw, wT, 9.5, dt);
-      const leanWant = clamp(-Math.atan((this.wYaw * vT) / G) * 1.02, -0.98, 0.98) + (this.wobble > 0 ? Math.sin(this.tick * 0.19) * this.wobble * 0.25 : 0);
+      const leanWant = clamp(-Math.atan(((this.wYaw - rearTurn) * vT) / G) * 1.02, -0.98, 0.98) + (this.wobble > 0 ? Math.sin(this.tick * 0.19) * this.wobble * 0.25 : 0);
       this.wRoll = 0;
       this.roll = damp(this.roll, lerp(leanWant, this.driftSide * 1.1, this.drift), 8.5, dt);
 
@@ -647,7 +668,7 @@ export class Bike {
     this.z += this.vz * dt;
     this.wPitch = clamp(this.wPitch + torque * dt, -9, 9);
     this.pitch = this.pitch + this.wPitch * dt;
-    this.yaw = wrapPi(this.yaw + this.wYaw * dt);
+    this.yaw = wrapPi(this.yaw + (this.wYaw - rearTurn) * dt);
     this.wheelF += (this.gF ? this.vT : this.wheelSpin(dt, true)) * dt / R_F;
     this.wheelR += ((this.gR ? this.vT : this.wheelSpin(dt, false)) + this.spinUp * 7) * dt / R_R;
 

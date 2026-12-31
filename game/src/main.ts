@@ -1056,7 +1056,7 @@ async function boot() {
       if (control.rear) {
         if (control.brake) handling = '强力制动';
         else if (s.bike.holdingRearSlide) handling = '后刹 · 松开恢复抓地';
-        else handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 转向甩尾';
+        else handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 配合转向过急弯';
       } else if (s.bike.driftRecovering) handling = control.drift ? `松开 ${driftKey()}，回正后再按` : '回正中';
       else if (s.bike.drift > 0) handling = '漂移侧滑';
       else if (control.drift && !control.brake && s.bike.gR && s.bike.vT < DRIFT_SPEED)

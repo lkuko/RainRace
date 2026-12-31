@@ -51,10 +51,36 @@ describe('speed-sensitive rear brake', () => {
     expect(tap.slip).toBeGreaterThan(1);
   });
 
+  it.each([-1, 1])('turns the actual path more tightly than full steering alone (side %i)', side => {
+    // The flat Neon grid runs along +X. Measure travel, not chassis yaw:
+    // pointing the nose into a bend while sliding straight on must fail.
+    function turn(speed: number, rear: boolean) {
+      const s = new Session('NEON'), b = s.bike;
+      s.assist = s.progressive = false;
+      b.place(s.course.startS, 0, speed);
+      const input = { ...go, gas: false, rear, left: side < 0, right: side > 0 };
+      for (let i = 0; i < .5 / STEP; i++) s.step(input);
+      expect(s.fall.active).toBe(false);
+      expect(b.steer).toBe(side);
+      if (rear) {
+        expect(-side * b.vL).toBeGreaterThan(.5);
+        expect(b.speed).toBeGreaterThan(.6 * speed);
+        expect(b.speed).toBeLessThan(speed);
+      }
+      return { angle: side * Math.atan2(b.vz, b.vx), offset: side * b.proj.d };
+    }
+    for (const speed of [15, 24]) {
+      const normal = turn(speed, false), rear = turn(speed, true);
+      expect(rear.angle).toBeGreaterThan(normal.angle + .2);
+      expect(rear.offset).toBeGreaterThan(normal.offset + .5);
+    }
+  });
+
   it('keeps the rear out beyond half a second in the forest hairpin until the rider releases', () => {
     const s = new Session('PINE'), b = s.bike;
     s.distance = 220;
-    b.place(s.course.startS + s.distance, 0, 24);
+    // Enter from the outside of the left bend and cut across the centre.
+    b.place(s.course.startS + s.distance, 2, 24);
     const turn = { ...go, rear: true, left: true };
     for (let i = 0; i < 24; i++) s.step(turn);
     expect(b.slide).toBeGreaterThan(.7);
@@ -68,11 +94,13 @@ describe('speed-sensitive rear brake', () => {
     expect(b.slide).toBeGreaterThan(.95);
     expect(b.vL).toBeGreaterThan(1);
     expect(b.drift).toBe(0);
+    expect(b.proj.d).toBeLessThan(0);
     expect(Math.abs(b.proj.d)).toBeLessThan(s.course.hw);
     expect(s.fall.active).toBe(false);
     for (let i = 0; i < 24; i++) s.step(go);
     expect(b.slide).toBeLessThan(.1);
     expect(b.holdingRearSlide).toBe(false);
+    expect(s.fall.active).toBe(false);
   });
 
   it('keeps braking light through neutral and a change of direction until release', () => {
