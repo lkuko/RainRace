@@ -11,8 +11,6 @@ import { sampleRouteEffects } from '../race/route-effects';
 
 export const G = 15;
 export const DRIFT_SPEED = 8;
-const REAR_TAP = .2;
-const REAR_HOLD = .5;
 export const WHEELBASE = 1.48;
 // Ignore the outer 12 cm of a glancing overlap with scenery. Rider-to-rider
 // contact still uses the full handlebars and wheelbase.
@@ -114,8 +112,11 @@ export class Bike {
   vT = 0; vL = 0;
   load = G;
   slide = 0;
-  private rearHeld = 0;
+  private rearSlideSpeed = 0;
   private rearSliding = false;
+  get holdingRearSlide() {
+    return this.rearSlideSpeed > 0;
+  }
   drift = 0;
   private driftSide = 0;
   // Undefined means ready, zero means the slide is over and needs a release.
@@ -210,7 +211,7 @@ export class Bike {
     this.cF = this.cR = SAG;
     this.gF = this.gR = true;
     this.air = this.crashed = this.wobble = this.boost = this.rail = this.compose = this.preload = this.slide = this.steer = 0;
-    this.rearHeld = 0;
+    this.releaseRearBrake();
     this.rearSliding = false;
     this.drift = this.driftSide = 0;
     this.driftRemaining = undefined;
@@ -307,7 +308,7 @@ export class Bike {
   }
 
   releaseRearBrake() {
-    this.rearHeld = 0;
+    this.rearSlideSpeed = 0;
   }
 
   private updateDrift(dt: number, c: Controls) {
@@ -470,10 +471,12 @@ export class Bike {
     this.vL = vL;
     this.speed = Math.hypot(this.vx, this.vy, this.vz);
     const drifting = this.updateDrift(dt, c);
+    // Keep the turn-in speed for this press, including across a bump.
+    // Slowing down in a slide must not reapply the straight-line brake.
     const rear = !!c.rearBrake && this.gR;
-    // A bump can lift the tyre briefly without the rider releasing the brake.
-    if (!c.rearBrake) this.rearHeld = 0;
-    else if (rear) this.rearHeld = Math.min(REAR_HOLD, this.rearHeld + dt);
+    if (!c.rearBrake) this.releaseRearBrake();
+    else if (rear && (c.riderSteer ?? c.steer) && !c.brake && vT >= DRIFT_SPEED && !this.holdingRearSlide)
+      this.rearSlideSpeed = vT;
     this.engine(dt, c);
     if (c.flow) this.useFlow(c);
     if (c.tech) this.technique(nx, ny, nz, tx, ty, tz);
@@ -520,18 +523,16 @@ export class Bike {
       }
       const shoulder = smooth(.25, 4.5, edge);
       drag += shoulder * Math.min(2.8, Math.abs(vT) * 0.18);
-      // A tap flicks the rear out. Sustained pressure restores braking and
-      // side grip together, without losing straight-line braking drag.
-      const lock = rear ? smooth(5, 13, vT) : 0;
-      const pressure = rear ? smooth(REAR_TAP, REAR_HOLD, this.rearHeld) : 0;
-      const rearSlip = lock * (1 - pressure);
-      const scrub = lerp(this.slide, lock, pressure);
+      // A straight stop still scrubs speed without initiating a turn.
+      const scrub = rear && !this.holdingRearSlide ? smooth(5, 13, vT) : this.slide;
       if (scrub > 0.2) drag += 1.4 * scrub;
       // A sliding rear tyre transmits less drive and loses speed to scrub.
       drive *= 1 - 0.5 * this.drift;
       drag += 0.3 * Math.abs(vL) * this.drift;
+      // Steering can cross neutral without increasing brake pressure.
+      const rearSlip = rear ? smooth(5, 13, this.rearSlideSpeed) : 0;
       const tail = rearSlip * (1 - c.brake) * smooth(0, .65, Math.abs(this.steer));
-      const rearForce = rear ? .46 - .31 * tail * smooth(6, 23, vT) : 0;
+      const rearForce = rear ? .46 - .31 * rearSlip * smooth(6, 23, this.rearSlideSpeed) : 0;
       const brake = Math.max(c.brake, rearForce) * sp.brake * Math.min(1, mu + 0.12);
       const slow = Math.min((brake + drag) * dt, Math.abs(vT)) * Math.sign(vT);
       const along = drive * dt - slow;
@@ -573,7 +574,9 @@ export class Bike {
         // Match the direction of travel as the rear tyre regains grip.
         const slip = this.steer * lerp(.08, .34, smooth(7, 24, vT));
         const turn = -this.steer * latCap / Math.max(vT, 5);
-        wT = lerp(wT, turn - clamp((beta + slip) * 8, -2.4, 2.4), tail);
+        // A held brake can keep the rear locked down to a standstill.
+        // Fade yaw with actual motion so the bike cannot turn in place.
+        wT = lerp(wT, turn - clamp((beta + slip) * 8, -2.4, 2.4), tail * sat(vT / 5));
       }
       if (this.drift) {
         const slip = this.driftSide * (0.15 + 0.22 * Math.abs(this.steer)) * this.drift;

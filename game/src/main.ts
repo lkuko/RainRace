@@ -1053,8 +1053,11 @@ async function boot() {
       cue = { id: 'air', kind: 'surface', text: '腾空 ' + s.bike.air.toFixed(1) + ' 秒' };
     } else if (roadCue?.kind !== 'hazard' && !roadCue?.id.startsWith('precision-')) {
       let handling = '';
-      if (control.rear) handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 短按甩尾，长按减速';
-      else if (s.bike.driftRecovering) handling = control.drift ? `松开 ${driftKey()}，回正后再按` : '回正中';
+      if (control.rear) {
+        if (control.brake) handling = '强力制动';
+        else if (s.bike.holdingRearSlide) handling = '后刹 · 松开恢复抓地';
+        else handling = s.bike.vT < DRIFT_SPEED ? '后刹 · 低速制动' : '后刹 · 转向甩尾';
+      } else if (s.bike.driftRecovering) handling = control.drift ? `松开 ${driftKey()}，回正后再按` : '回正中';
       else if (s.bike.drift > 0) handling = '漂移侧滑';
       else if (control.drift && !control.brake && s.bike.gR && s.bike.vT < DRIFT_SPEED)
         handling = `加速至 ${Math.ceil(DRIFT_SPEED * 3.6)} km/h 开始漂移`;

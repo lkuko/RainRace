@@ -204,7 +204,7 @@ export function bindKeys(
     const n = map.changes;
     el('keyCount').textContent = n ? '已改 ' + n + ' 项' : '默认';
     reset.disabled = !n;
-    el('keyBrake').textContent = '转弯时短按后刹甩尾，长按减速。' + (map.sharedBrake
+    el('keyBrake').textContent = '中高速转弯时按住后刹持续甩尾，松开恢复抓地。' + (map.sharedBrake
       ? '出现侧踢提示时，同一按键连按三次出脚。'
       : '后刹和侧踢也可设为同一个键。');
     buttons.forEach((b, i) => {
