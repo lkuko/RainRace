@@ -3,6 +3,7 @@ import { hitsBar } from '../src/race/contact';
 import { FALL_DURATION, RECOVERY_PENALTY } from '../src/race/fall';
 import { Pack } from '../src/race/pack';
 import { Session, STEP } from '../src/race/session';
+import { idle } from '../src/sim/bike';
 import { PacedSession } from './paced-session';
 
 const go = { gas: true, brake: false, left: false, right: false, rear: false };
@@ -74,6 +75,21 @@ describe('speed-sensitive rear brake', () => {
       expect(rear.angle).toBeGreaterThan(normal.angle + .2);
       expect(rear.offset).toBeGreaterThan(normal.offset + .5);
     }
+  });
+
+  it.each([-1, 1])('bounds the extra turn at full rear slide (side %i)', side => {
+    const s = new Session('NEON'), b = s.bike;
+    function turnRate(speed: number) {
+      // Start aligned on the flat grid so lateral grip adds no turn on this step.
+      b.place(s.course.startS, 0, speed);
+      b.steer = side;
+      b.slide = 1;
+      const before = Math.atan2(b.vz, b.vx);
+      b.step(STEP, { ...idle(), rearBrake: true, steer: side });
+      return side * (Math.atan2(b.vz, b.vx) - before) / STEP;
+    }
+    expect(turnRate(15)).toBeCloseTo(.684, 2);
+    expect(turnRate(24)).toBeCloseTo(.505, 2);
   });
 
   it('keeps the rear out beyond half a second in the forest hairpin until the rider releases', () => {
@@ -180,6 +196,17 @@ describe('speed-sensitive rear brake', () => {
 });
 
 describe('controlled drift', () => {
+  it.each([-1, 1])('increases lateral acceleration in a full drift (side %i)', side => {
+    const s = new Session('NEON'), b = s.bike;
+    b.place(s.course.startS, 0, 24);
+    b.steer = side;
+    b.drift = b.slide = 1;
+    // On the flat +X grid, full slide leaves 9.9 m/s² of lateral grip.
+    const before = b.vz;
+    b.step(STEP, { ...idle(), drift: true, steer: side });
+    expect(side * (b.vz - before) / STEP).toBeCloseTo(10.89, 1);
+  });
+
   it.each([true, false])('runs out of momentum even with continuous throttle and Shift (assist = %s)', (assist) => {
     const s = new PacedSession();
     s.assist = assist;

@@ -25,7 +25,8 @@ export const SAG = 0.1;
 const K = G / 2 / SAG;
 const INERTIA = 0.44;
 // Limit the extra turn around the planted front tyre, in radians per second.
-const REAR_TURN_LIMIT = 1.05;
+const REAR_TURN_LIMIT = 0.684;
+const DRIFT_TURN_GAIN = 1.1;
 
 export type TrickId = 'NO_HANDER' | 'CAN_CAN' | 'SUPERMAN' | 'SEAT_GRAB' | 'SPIN';
 
@@ -572,7 +573,8 @@ export class Bike {
       // Turn perpendicular to travel, so countersteering a sliding bike
       // cannot turn lateral grip into extra engine power.
       const beta = Math.atan2(vL, Math.max(Math.abs(vT), 2));
-      const driftTurn = this.steer * latCap * dt * this.drift;
+      const driftAccel = this.steer * latCap * DRIFT_TURN_GAIN;
+      const driftTurn = driftAccel * dt * this.drift;
       const fix = gripFix * (1 - this.drift) + driftTurn * Math.cos(beta);
       const forward = -driftTurn * Math.sin(beta);
       this.vx += lx * fix + tx * forward;
@@ -581,7 +583,7 @@ export class Bike {
       // Turn the path and chassis together. The slip controller below
       // sets the angle between them independently of the turn radius.
       if (tail && this.gF && vT > 3) {
-        const rate = Math.min(REAR_TURN_LIMIT, 1.9 * latCap / Math.max(this.speed, 5));
+        const rate = Math.min(REAR_TURN_LIMIT, 1.224 * latCap / Math.max(this.speed, 5));
         rearTurn = this.steer * tail * rate * smooth(3, 10, vT) * (1 - this.drift);
         this.turnAlongRoad(rearTurn * dt, nx, ny, nz);
       }
@@ -601,7 +603,7 @@ export class Bike {
       }
       if (this.drift) {
         const slip = this.driftSide * (0.15 + 0.22 * Math.abs(this.steer)) * this.drift;
-        const turn = -this.steer * latCap / Math.max(vT, 5);
+        const turn = -driftAccel / Math.max(vT, 5);
         wT = lerp(wT, turn - clamp((beta + slip) * 7, -2.4, 2.4), this.drift);
       }
       // Tyres arrest most lateral slip within 55 ms. A stronger gust also
