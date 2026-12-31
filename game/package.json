@@ -1,0 +1,32 @@
+{
+  "name": "rainrace",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1",
+    "serve": "node server/index.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "test": "vitest run",
+    "test:online": "node scripts/online-browser.mjs",
+    "test:mobile": "node scripts/mobile-browser.mjs",
+    "bench": "node scripts/bench.mjs",
+    "prove": "node scripts/prove.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "three": "0.187.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "@types/ws": "8.18.1",
+    "fast-check": "5.0.1",
+    "playwright-core": "1.57.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

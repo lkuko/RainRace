@@ -1,0 +1,124 @@
+#keySettings {
+  border-top: 1px solid #ffffff1f;
+  scroll-margin-block: 14px;
+}
+#keySettings button {
+  min-height: 44px;
+  gap: 8px;
+  font-weight: 600;
+  scroll-margin-block: 12px;
+}
+#keyToggle {
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+#keyToggle:is(:hover, [aria-expanded='true']) {
+  color: var(--gold);
+}
+#keyCount {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: #bccbcd;
+}
+#keyToggle svg {
+  width: 16px;
+  transform: rotate(90deg);
+}
+#keyToggle[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+#keyPanel {
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+#keyGuide,
+#keyTips {
+  color: #bccbcd;
+}
+#keyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Keep the editor next in the tab order while filling both columns above it. */
+  grid-auto-flow: row dense;
+  gap: 8px;
+  margin: 13px 0;
+}
+#keyGrid [data-action] {
+  justify-content: space-between;
+  padding: 6px 10px;
+  border: 1px solid #fff1;
+  font-size: 14px;
+}
+#keyGrid kbd {
+  margin: 0;
+  padding: 0 0.42em;
+  background: #0b181d99;
+  border-color: #ffffff59;
+}
+#keyGrid button[aria-expanded='true'] {
+  color: var(--gold);
+  background: #ffdf2712;
+  border-color: currentColor;
+}
+#keyGrid [aria-expanded='true'] kbd {
+  background: var(--gold);
+  color: #0f2024;
+  border-color: transparent;
+}
+#keyGrid button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#keyEdit {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+  padding: 3px 0 7px;
+  scroll-margin-block: 60px 12px;
+}
+#keyPrompt {
+  grid-column: 1 / -1;
+  color: var(--gold);
+}
+#keyPrompt.error,
+#keyNotice {
+  color: #ffae8f;
+}
+#keyNotice:not(:empty) {
+  margin-bottom: 8px;
+}
+#keyCancel {
+  grid-column: 2;
+  padding-inline: 18px;
+}
+#keyReset {
+  border: 1px solid #fff3;
+  background: none;
+}
+#keyReset:disabled {
+  cursor: default;
+  color: #93a5a7;
+  border-color: #ffffff1f;
+}
+#keyReset:enabled:hover,
+#keyGrid [data-action]:hover {
+  color: var(--gold);
+  border-color: currentColor;
+}
+@media (max-width: 400px) {
+  #keyGrid [data-action] {
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  #keyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

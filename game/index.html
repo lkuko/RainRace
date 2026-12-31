@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#091415">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RainRace">
+  <title>RainRace · 越野摩托竞速</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/brush.css">
+</head>
+<body data-mode="loading">
+  <div id="orientationGate" role="dialog" aria-label="横屏游玩">
+    <div>
+      <i aria-hidden="true"></i>
+      <strong>请将设备横过来</strong>
+      <span>横屏即可骑行，无需开启全屏</span>
+    </div>
+  </div>
+  <canvas id="viewport" aria-label="越野摩托第一人称骑行"></canvas>
+  <div class="vignette"></div>
+  <div id="impactInk" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="12.5" r="4.3"/></symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path stroke-width="2.6" d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="mark" viewBox="0 0 56 36"><path fill="currentColor" stroke="none" d="M13 1h31C57 1 57 17 42 22l6 13H34l-7-16 3-5h8c4 0 5-5 1-5H10zm-5 13h17L15 35H0z"/></symbol>
+      <symbol id="vol" viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5zM16 9l6 6m0-6-6 6"/></symbol>
+      <symbol id="cog" viewBox="0 0 24 24"><path d="m10 2-.6 2.3-2 .9L5 4l-2 3.6 1.8 1.8-.2 2.9L2.5 14 5 18l2.3-.6 2 1.2L10 21h4l.7-2.4 2-1.2 2.4.6 2.4-4-2-1.7-.2-2.9L21 7.6 19 4l-2.4 1.2-2-.9L14 2z"/><circle cx="12" cy="11.5" r="3.35"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+      <symbol id="rain" viewBox="0 0 24 24"><path d="M6 15a4.7 4.7 0 1 1 .4-9.4A6 6 0 0 1 18 8a3.5 3.5 0 0 1 .3 7M9 13l-2 5m7-5-3.5 8M17 17l-1 2.5"/></symbol>
+      <symbol id="sunset" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 3v4M3 8l2 2m16-2-2 2"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14.3A9 9 0 1 1 9.8 3.4a7.9 7.9 0 0 0 10.9 10.9ZM17 3v5m-2.5-2.5h5M21 10h1"/></symbol>
+      <symbol id="cycle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><path d="M12 4.8v14.4a7.2 7.2 0 0 0 0-14.4" fill="currentColor"/><path d="M12 1v1M2 12H1m4-7-1-1m1 15-1 1m8 2v1"/></symbol>
+      <symbol id="forecast" viewBox="0 0 24 24"><path d="M6 19a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1 3.5 3.5 0 1 1 1.7 7H6ZM12 7a4 4 0 0 1 7 3M15 2v1m6 1-1 1m2 4h1"/></symbol>
+      <symbol id="storm" viewBox="0 0 24 24"><path d="M5.5 15a4.7 4.7 0 0 1 .9-9.4A6 6 0 0 1 18 8a3.5 3.5 0 0 1 .6 7M13 10l-4 6h5l-4 6M6 18l-1 2m13-2-1 2"/></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path stroke-width="2.8" d="m5 12 5 5 9-10"/></symbol>
+      <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4c6-5 10 5 17 0v10c-7 5-11-5-17 0"/></symbol>
+      <symbol id="road" viewBox="0 0 24 24"><path d="M6.5 4 2 20M17.5 4 22 20M12 4v2m0 4v2m0 4v4"/></symbol>
+      <symbol id="hill" viewBox="0 0 24 24"><path d="m2 19 8-15 5 8 3-4 5 11zm5-9 3 2 2-3"/></symbol>
+      <symbol id="stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m6.5 2 2-2M12 13.5l3-3"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke-width="2.4"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" stroke-linecap="square"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+      <symbol id="trophy" viewBox="0 0 24 24"><path d="M7 3h10v5c0 9-10 9-10 0zm0 2H3q0 6 5 6m9-6h4q0 6-5 6m-4 4v5m-5 1h10"/></symbol>
+      <symbol id="helmet" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18-8h-9l2 4 7 1v4l-9 2zm7-12h10M6 12h2"/></symbol>
+    </defs>
+  </svg>
+  <div id="load"><b>RAINRACE</b><span id="load-msg">正在准备赛道…</span></div>
+  <header>
+    <div class="brand"><svg><use href="#mark"/></svg>RAINRACE</div>
+    <div class="actions">
+      <div class="picker" id="paintPick">
+        <button class="square" id="paint" role="combobox" aria-label="车身涂装" aria-controls="paintList" aria-expanded="false" title="车身涂装">
+          <i class="paintChip"></i><span>涂装</span>
+        </button>
+        <div id="paintList" class="pickerList" role="listbox" aria-label="车身涂装" hidden></div>
+      </div>
+      <button class="square" id="viewBtn" data-touch-control="view" aria-label="切换视角" title="切换视角 (V)"><svg><use href="#camera"/></svg><span id="viewName">第一人称</span><kbd data-bind="view">V</kbd></button>
+      <button class="square" id="sound" data-touch-control="sound" aria-label="静音" title="静音 (M)"><svg><use href="#vol"/></svg></button>
+      <button class="square" id="settings" title="骑行设置" aria-label="骑行设置"><svg><use href="#cog"/></svg></button>
+      <button class="square" id="fullscreen" data-touch-control="fullscreen" title="全屏" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+      <button class="square" id="pauseBtn" data-touch-control="pause" title="暂停 (Esc)" aria-label="暂停"><svg><use href="#pause"/></svg></button>
+    </div>
+  </header>
+  <aside id="fullscreenTip" role="status" hidden></aside>
+  <main id="menu">
+    <div class="intro">
+      <div class="eyebrow" id="courseSelector" role="group" aria-label="选择赛道">
+        <i class="check"></i>赛道 <b id="routeNumber">01 / 04</b>
+        <button id="prevRoute" aria-label="上一条赛道"><svg><use href="#chevron"/></svg></button>
+        <button id="nextRoute" aria-label="下一条赛道"><svg><use href="#chevron"/></svg></button>
+      </div>
+      <h1 id="courseName" aria-live="polite">风岬海堤</h1>
+      <div class="meta">
+        <span><svg><use href="#road"/></svg><b id="length">1.8 km</b></span><i></i>
+        <span><svg><use href="#hill"/></svg><b id="material">碎石路</b></span><i></i>
+        <div class="picker" id="weatherPick">
+          <button id="weather" type="button" role="combobox" aria-label="天气" aria-controls="weatherList" aria-expanded="false" aria-haspopup="listbox">
+            <svg aria-hidden="true"><use id="weatherIcon" href="#forecast"/></svg><span id="weatherText">动态天气</span><svg aria-hidden="true"><use href="#chevron"/></svg>
+          </button>
+          <div id="weatherList" class="pickerList" role="listbox" aria-label="天气" hidden></div>
+        </div>
+        <div class="picker" id="timePick">
+          <button id="time" role="combobox" aria-label="时段" aria-controls="timeList" aria-expanded="false" aria-haspopup="listbox">
+            <svg aria-hidden="true"><use id="timeIcon" href="#sun"/></svg><span id="timeText">白天</span><svg aria-hidden="true"><use href="#chevron"/></svg>
+          </button>
+          <div id="timeList" class="pickerList" role="listbox" aria-label="时段" hidden></div>
+        </div>
+      </div>
+      <div class="modes" role="group" aria-label="骑行模式">
+        <button data-run="full" aria-pressed="true">全程计时</button>
+        <button data-run="race" aria-pressed="false">同场竞速</button>
+        <button data-run="sprint" aria-pressed="false">短程冲刺</button>
+        <button data-run="practice" aria-pressed="false">分段练习</button>
+        <button id="onlineOpen" aria-pressed="false">联机竞速</button>
+      </div>
+      <section id="onlinePanel" aria-label="联机竞速" hidden>
+        <div class="onlineFields">
+          <label><span>昵称</span><input id="onlineName" maxlength="16" autocomplete="nickname" enterkeyhint="next" value="车手"></label>
+          <label><span>房间码</span><input id="onlineCode" maxlength="4" autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="text" enterkeyhint="done" placeholder="4 位" spellcheck="false"></label>
+        </div>
+        <div class="onlineActions">
+          <button class="primary" id="onlineCreate">创建房间</button>
+          <button id="onlineJoin">加入房间</button>
+          <button id="onlineLeave" hidden>离开房间</button>
+        </div>
+        <p id="onlineStatus" role="status">创建房间后把 4 位房间码发给对手。</p>
+        <div id="onlineRoom" hidden>
+          <div><span>房间</span><strong id="onlineRoomCode"></strong><small id="onlineTrack"></small></div>
+          <div class="onlineRosterTitle"><span>参赛车手</span><b id="onlinePlayerCount">0 / 4</b></div>
+          <ul id="onlinePlayers" aria-label="房间车手"></ul>
+          <button class="primary" id="onlineStart" hidden>开始联机竞速</button>
+        </div>
+      </section>
+      <div id="raceInfo" hidden>
+        <span><svg aria-hidden="true"><use href="#helmet"/></svg>AI 车手</span>
+        <div id="aiCount" role="group" aria-label="AI 车手数量"></div>
+        <span id="fieldSize" aria-live="polite"></span>
+      </div>
+      <div id="sectors" role="group" aria-label="练习赛段" hidden></div>
+      <div class="launch">
+        <button class="primary" id="start"><span id="startText">开始骑行</span><svg><use href="#arrow"/></svg></button>
+        <div id="styleHint" hidden>风格分蓄能<strong>满能量冲刺</strong></div>
+      </div>
+      <div id="record" hidden>
+        <svg><use href="#trophy"/></svg>个人最佳 <b></b>
+        <button id="ghostToggle" aria-label="显示最佳幽灵车" title="显示或隐藏幽灵车 (G)" hidden>
+          <svg><use href="#helmet"/></svg><span id="ghostState"></span>
+        </button>
+        <small id="noTrack" hidden>追平或刷新后可挑战幽灵车</small>
+      </div>
+    </div>
+    <div class="keys">
+      <span><kbd data-bind="gas">W</kbd>油门</span><span><kbd data-bind="brake">S</kbd>刹车</span>
+      <span><kbd data-bind="left">A</kbd><kbd data-bind="right">D</kbd>转向</span>
+      <span><kbd data-bind="drift">左 Shift</kbd>漂移</span>
+      <span id="boostHint" hidden><kbd data-bind="boost">B</kbd>满能量冲刺</span>
+      <span><kbd data-bind="rear">Space</kbd><span id="rearName">后刹</span></span>
+      <span id="kickHint" hidden><kbd data-bind="kick">Space</kbd>侧踢</span>
+      <span id="lockHint" hidden><kbd data-bind="lock">E</kbd>锁定投盔</span>
+      <span><kbd data-bind="rise">Q</kbd>起身</span>
+      <span><kbd data-bind="recover">R</kbd>复位</span><span><kbd data-bind="pause">Esc</kbd>暂停</span>
+    </div>
+  </main>
+  <div id="switching" hidden role="status"></div>
+  <div id="hud">
+    <div id="vaultInk" aria-hidden="true" hidden><i></i><i></i></div>
+    <div id="cut" aria-hidden="true" hidden></div>
+    <div class="chrono" data-hud-block="chrono" data-hud-label="计时"><div><svg><use href="#stopwatch"/></svg><strong id="timer">00:00.00</strong></div>
+      <span id="metres">0</span><span class="unit" id="goal"></span><b id="penalty"></b>
+      <div id="gap" hidden><svg><use href="#helmet"/></svg><span>幽灵车</span><b id="gapValue"></b></div>
+    </div>
+    <section id="raceHud" data-hud-block="race" data-hud-label="排名" aria-label="实时排名" hidden>
+      <div class="position"><svg><use href="#flag"/></svg><b id="place"></b><small id="fieldTotal"></small></div>
+      <ol id="order"></ol>
+    </section>
+    <div class="route" data-hud-block="route" data-hud-label="进度">
+      <b id="sectorName"><span id="sectorLabel"></span><span id="neonInfo" hidden>检查点 <strong id="checkpoint"></strong><span id="streetLight"></span></span></b>
+      <span id="bar"></span><i></i><i></i><svg><use href="#flag"/></svg>
+    </div>
+    <svg id="map" data-hud-block="map" data-hud-label="小地图" viewBox="0 0 200 200" role="img" aria-label="附近赛道与车手，行驶方向朝上">
+      <text x="100" y="110" text-anchor="middle" fill="currentColor" stroke="none" font-size="32">小地图</text>
+    </svg>
+    <button id="boost" data-hud-block="boost" data-hud-label="能量" type="button" hidden>
+      <span class="battery"><svg aria-hidden="true" viewBox="0 0 16 22"><path d="M10 1 1 13H7L6 21 15 9H9Z" fill="currentColor"/></svg><b id="energy">0</b><small>/100</small></span>
+      <span class="thrust"><kbd data-bind="boost">B</kbd><strong id="boostState">冲刺</strong></span>
+      <span class="energyRail"><i id="energyFill"></i></span>
+    </button>
+    <div id="speedo" data-hud-block="speed" data-hud-label="仪表" hidden>
+      <strong id="speedValue">0</strong>
+      <div><b id="gearValue">1</b><small>km/h</small></div>
+      <div class="rev"><i id="rpmValue"></i></div>
+    </div>
+    <div id="signal" data-hud-block="signal" data-hud-label="提示"></div>
+    <div id="styleHud" data-hud-block="style" data-hud-label="风格分" hidden aria-live="polite"><b id="styleToast"></b><strong id="stylePoints"></strong><small id="styleCombo"></small></div>
+    <div id="edgeWarning" hidden></div>
+    <div class="nearby" id="onLeft" aria-label="左侧车手" hidden><svg><use href="#chevron"/></svg><b></b></div>
+    <div class="nearby" id="onRight" aria-label="右侧车手" hidden><svg><use href="#chevron"/></svg><b></b></div>
+    <div id="duel" hidden>
+      <button class="stunt" id="kickBtn" data-touch-control="kick" tabindex="-1" hidden>
+        <span class="cue">狂按 <kbd data-bind="kick">Space</kbd><b id="kickNumber"></b></span>
+        <strong>侧踢！<em id="kickHits"></em></strong>
+        <span class="charge"><i id="kickBar"></i></span>
+      </button>
+      <button class="stunt" id="lockBtn" data-touch-control="lock" tabindex="-1" hidden title="每场限投一次。失盔后风震增强，暴雨和沙尘中视野受限，倒地无法快速起身">
+        <span id="lockTip"></span>
+        <span class="cue">狂按 <kbd data-bind="lock">E</kbd> 投盔 <b id="lockNumber"></b></span>
+        <strong>锁定！<em id="chargeValue"></em></strong>
+        <span class="charge"><i id="lockBar"></i></span>
+      </button>
+      <div id="reticle" hidden><b id="targetNumber"></b></div>
+      <div id="threat" class="stunt" role="alert" hidden>
+        <span class="cue" id="attacker"></span>
+        <strong>左右闪避！</strong>
+        <span class="charge"><i id="dangerBar"></i></span>
+      </div>
+      <div id="outcome" class="stunt" role="status" hidden>
+        <span class="cue" id="actionInfo"></span>
+        <strong id="actionResult"></strong>
+      </div>
+      <span id="bare" hidden><svg aria-hidden="true"><use href="#helmet"/></svg><span id="bareText"></span></span>
+    </div>
+    <button id="fallCard" data-touch-control="rise" class="stunt" tabindex="-1" hidden>
+      <span class="cue"><span id="fallReason" role="status"></span> <b id="fallPenalty"></b></span>
+      <strong><span id="riseTitle">起身！</span><em><span id="fallTime"></span> s</em></strong>
+      <span class="charge"><i id="fallBar"></i></span>
+      <span class="cue riseCue" id="riseCue"><span id="risePrompt">狂按</span> <kbd data-bind="rise">Q</kbd> <span id="riseMove"></span> <b id="riseHits"></b></span>
+      <span class="cue riseCue" id="riseAction" hidden></span>
+    </button>
+    <div class="surface" data-hud-block="surface" data-hud-label="路况提示"><span id="surface"></span><span id="coastStatus"></span><small id="help"></small></div>
+    <div id="touch" aria-label="触控骑行">
+      <div class="touchStick" id="touchStick" data-touch-control="stick" role="group" aria-label="虚拟摇杆：前后控制油门刹车，左右转向">
+        <i class="stickKnob"></i>
+      </div>
+      <div class="touchSteer">
+        <button data-key="left" aria-label="向左">◀</button>
+        <button data-key="right" aria-label="向右">▶</button>
+      </div>
+      <div class="touchDrive">
+        <button class="touchDrift" data-key="drift">漂移</button>
+        <button class="touchRear" data-key="rear">后刹</button>
+        <button class="touchBrake" data-key="brake">刹车</button>
+        <button class="touchGas" data-key="gas">油门</button>
+      </div>
+    </div>
+  </div>
+  <div id="touchEditor" hidden>
+    <div class="touchEditorBar" role="group" aria-label="布局编辑">
+      <button type="button" id="touchDock" aria-label="工具栏移到顶部">↑</button>
+      <button type="button" id="touchLayer">编辑起身</button>
+      <button type="button" id="touchReset">重置</button>
+      <button type="button" id="touchCancel">取消</button>
+      <button type="button" class="primary" id="touchSave">保存布局</button>
+    </div>
+  </div>
+  <section id="overlay" hidden>
+    <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+      <div class="eyebrow"><i class="check"></i><span id="caption"></span></div>
+      <h2 id="title"></h2>
+      <button class="square" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+      <div id="options" hidden>
+        <div id="mobileSettings">
+          <div class="mobileSettingsHead"><b>手游操控</b><span>仅触屏显示</span></div>
+          <div class="mobileSectionLabel"><b>默认配置</b><span>三套即选即用的方案</span></div>
+          <div id="mobileSchemes" role="group" aria-label="手游键位方案">
+            <button type="button" data-mobile-scheme="two"><b>二指</b><span>双拇指标准布局</span></button>
+            <button type="button" data-mobile-scheme="three"><b>三指</b><span>右手食指漂移</span></button>
+            <button type="button" data-mobile-scheme="stick"><b>虚拟摇杆</b><span>推杆转向与加减速</span></button>
+          </div>
+          <div class="mobileSectionLabel"><b>自定义配置</b><span>位置保存在当前设备</span></div>
+          <div id="mobileCustomCard">
+            <button type="button" id="mobileCustomApply"><b>使用自定义</b><span id="mobileLayoutState">尚未创建</span></button>
+            <button type="button" id="mobileCustomize"><b id="mobileCustomEdit">编辑布局</b><span>拖动按键、起身卡与仪表</span></button>
+          </div>
+          <p id="mobileSettingsHelp">摇杆向上前进、向下刹车，左右推动转向；不需要单独油门键。</p>
+          <div id="mobileSettingsNotice" role="status"></div>
+        </div>
+        <div id="generalSettings">
+          <label>车型<select id="motorcycle" aria-label="车型" aria-describedby="motorcycleHelp"><option value="classic">经典越野</option><option value="v6">精修 V6</option></select></label>
+          <p id="motorcycleHelp">切换到第三人称查看整车。车型只影响外观，涂装可单独选择。</p>
+          <label>转向辅助<input type="checkbox" id="assist" aria-describedby="assistHelp"></label>
+          <p id="assistHelp" aria-live="polite"></p>
+          <label>转向响应<select id="steering" aria-label="转向响应" aria-describedby="steeringHelp"><option value="progressive">渐进</option><option value="direct">直接</option></select></label>
+          <p id="steeringHelp" aria-live="polite"></p>
+          <label>显示最佳幽灵车<input type="checkbox" id="ghost"></label>
+          <p>仅全程计时和短程冲刺可用。按 <span data-bind="ghost">G</span> 显示或隐藏。</p>
+          <label>减弱镜头晃动<input type="checkbox" id="calm"></label>
+          <p>翻身时使用平稳机位，保留静态速度线，关闭甩腿残影和扫屏转场。</p>
+          <label>画面质量<select id="quality" aria-label="画面质量"><option value="auto">自动</option><option value="low">流畅</option><option value="high">高清</option></select></label>
+          <label>音效<input type="checkbox" id="audio"></label>
+        </div>
+        <div id="keySettings"></div>
+      </div>
+      <div id="stats" hidden>
+        <strong id="total"></strong><b id="badge"></b>
+        <section id="gateReport" hidden>
+          <button id="gateToggle" type="button" aria-expanded="false" aria-controls="gateList">
+            精准过门 <b id="gateCount"></b>
+            <span id="gateStrip" aria-hidden="true"></span>
+            <svg aria-hidden="true"><use href="#chevron"/></svg>
+          </button>
+          <ol id="gateList" hidden></ol>
+        </section>
+        <table id="ranking" hidden>
+          <thead><tr><th>名次</th><th>车手</th><th>完赛用时</th><th>距第一名</th></tr></thead>
+          <tbody id="finishOrder"></tbody>
+        </table>
+        <table id="breakdown" hidden>
+          <thead><tr><th>赛段</th><th>罚时</th><th>含罚用时</th><th>较原最佳</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="bend"><b id="bendTitle"></b><span id="split"></span></div>
+        <div id="speed"><b id="speedLabel">出弯速度</b><span id="exit"></span></div>
+        <div id="styleResult">骑行风格分 <span id="rideScore"></span> · 最佳连段 <span id="rideCombo"></span></div>
+        <div>复位罚时 <span id="extra"></span></div>
+        <div id="personal">个人最佳 <span id="pb"></span></div>
+        <small id="ghostSaved" hidden></small>
+        <small id="temporary" hidden>浏览器存储不可用，本次纪录仅在当前页面保留。</small>
+      </div>
+      <div class="buttons">
+        <button class="primary" id="confirm"></button><button id="restart">重新开始</button><button id="train" hidden></button><button id="back">返回主菜单</button>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

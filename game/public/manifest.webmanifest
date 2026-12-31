@@ -1,0 +1,20 @@
+{
+  "name": "RainRace · 越野摩托竞速",
+  "short_name": "RainRace",
+  "description": "四图越野摩托竞速与 2–4 人联机房间",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#091416",
+  "theme_color": "#091415",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

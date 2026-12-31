@@ -1,0 +1,318 @@
+/* A single dry-brush stroke stretches with each title, including the countdown. */
+:root {
+  --paper: #fff8df;
+  --ink: #120f0d;
+  --swash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 70' preserveAspectRatio='none'%3E%3Cpath d='M0 43L60 31 24 33 112 21 92 20Q274 1 398 6L322 10 474 5 447 11 499 8 465 16 492 18 470 22 479 25 401 31 442 32Q197 41 68 65L105 54 43 61 56 55 7 59 40 49 18 50 47 40ZM96 66Q234 42 369 40L207 55 253 47ZM337 3L455 0 403 3ZM38 24L99 17 49 26ZM409 38L472 31 438 37ZM1 65L19 62 11 66Z'/%3E%3Ccircle cx='20' cy='28' r='3'/%3E%3Ccircle cx='484' cy='29' r='2'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  --scuff: polygon(
+    2% 7%,
+    73% 0,
+    65% 4%,
+    99% 2%,
+    93% 14%,
+    100% 12%,
+    96% 43%,
+    99% 42%,
+    91% 75%,
+    98% 74%,
+    89% 92%,
+    95% 92%,
+    11% 100%,
+    18% 95%,
+    0 98%,
+    4% 68%,
+    1% 69%,
+    5% 31%,
+    0 34%
+  );
+}
+.brand,
+#courseName,
+#title,
+#signal,
+#timer,
+#speedValue,
+#sectorName,
+.keys > span {
+  color: var(--paper);
+  font-weight: 900;
+  paint-order: stroke fill;
+  -webkit-text-stroke: max(2px, 0.14em) var(--ink);
+  text-shadow: 0.035em 0.09em var(--ink);
+}
+#courseName,
+#title {
+  position: relative;
+  width: fit-content;
+  transform: rotate(-2deg) skewX(-10deg);
+  letter-spacing: -0.03em;
+  -webkit-text-stroke-width: 0.115em;
+  text-shadow:
+    0.015em 0 currentColor,
+    0.035em 0.078em var(--ink);
+}
+#courseName::after,
+#title::after,
+#signal:not(:empty)::after,
+.chrono::before,
+#speedo::before,
+#start::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+#courseName::after,
+#title::after,
+#signal:not(:empty)::after {
+  inset: auto -0.46em -0.09em -0.34em;
+  height: 0.44em;
+  background: linear-gradient(105deg, #ff5513, #ffb322 42%, var(--gold));
+  mask: var(--swash);
+}
+.brand svg,
+.check {
+  filter: drop-shadow(1px 2px var(--ink));
+}
+
+#impactInk {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  --hit: #fff2ca;
+  --hit-opacity: 0.32;
+}
+#impactInk::before,
+#impactInk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+#impactInk::before {
+  background:
+    linear-gradient(122deg, transparent 0 41%, var(--hit) 43% 44%, transparent 46%) left top / 45% 35% no-repeat,
+    linear-gradient(151deg, transparent 0 47%, var(--hit) 49% 50%, transparent 52%) right top / 44% 38% no-repeat,
+    linear-gradient(58deg, transparent 0 45%, var(--hit) 47% 48%, transparent 50%) left bottom / 44% 38% no-repeat,
+    linear-gradient(28deg, transparent 0 47%, var(--hit) 49% 50%, transparent 52%) right bottom / 45% 36% no-repeat;
+  clip-path: polygon(0 0, 48% 15%, 53% 0, 100% 0, 84% 47%, 100% 51%, 100% 100%, 52% 86%, 47% 100%, 0 100%, 17% 52%, 0 47%);
+}
+#impactInk::after {
+  inset: 34% -10%;
+  background: repeating-linear-gradient(171deg, transparent 0 12px, var(--hit) 13px 16px, transparent 18px 29px);
+  clip-path: polygon(0 47%, 13% 40%, 31% 44%, 47% 28%, 63% 39%, 83% 27%, 100% 38%, 93% 64%, 75% 59%, 57% 77%, 38% 63%, 18% 74%, 3% 62%);
+}
+#impactInk.pulse::before {
+  animation: brushImpact 330ms cubic-bezier(.16,.72,.34,1) both;
+}
+#impactInk.pulse::after {
+  animation: brushStreak 260ms cubic-bezier(.16,.72,.34,1) both;
+}
+#impactInk[data-kind='fall'] {
+  --hit: #ff6b32;
+  --hit-opacity: 0.48;
+}
+#impactInk[data-kind='graze'] {
+  --hit: #f7d34a;
+  --hit-opacity: 0.2;
+}
+@keyframes brushImpact {
+  0% { opacity: 0; transform: scale(.84) rotate(-1deg); }
+  12% { opacity: var(--hit-opacity); }
+  100% { opacity: 0; transform: scale(1.08) rotate(.5deg); }
+}
+@keyframes brushStreak {
+  0% { opacity: 0; transform: translateX(-2.5%) scaleX(.82); }
+  16% { opacity: calc(var(--hit-opacity) * .75); }
+  100% { opacity: 0; transform: translateX(2.5%) scaleX(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #impactInk.pulse::before,
+  #impactInk.pulse::after { animation-duration: 90ms; }
+}
+.eyebrow,
+.meta,
+#raceInfo {
+  font-weight: 800;
+  text-shadow: 1px 2px 2px #090806;
+}
+.meta > span svg,
+#record b {
+  color: var(--gold);
+}
+
+/* Keep open pickers and focus outlines clear of the decorative cuts. */
+header .square,
+#paint,
+#viewBtn,
+#courseSelector button,
+.meta .picker button,
+.modes,
+#aiCount,
+#sectors button,
+.buttons button,
+#dismiss,
+.surface > * {
+  border-radius: 2px;
+  box-shadow: 0 2px var(--ink);
+  transform: skewX(-7deg);
+}
+header .square,
+#courseSelector button,
+.meta .picker button,
+.modes,
+#aiCount,
+.surface > * {
+  background: #0b1116cf;
+  border-color: #fff8df45;
+  color: var(--paper);
+}
+header .square:hover,
+#courseSelector button:hover,
+.meta .picker button:is(:hover, [aria-expanded='true']) {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.modes button,
+#sectors button,
+#aiCount button {
+  border-radius: 1px;
+  font-weight: 800;
+}
+.modes button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0.29em 0 #ffb91a;
+}
+#start,
+.buttons .primary,
+.position {
+  position: relative;
+  font-weight: 900;
+  color: var(--ink);
+  border-radius: 1px;
+  transform: skewX(-11deg);
+  background: linear-gradient(173deg, #ffe732 0 70%, #ffc024 71%);
+  box-shadow:
+    0 0 0 0.13em var(--ink),
+    0.04em 0.3em var(--ink);
+}
+#start {
+  rotate: -1deg;
+  -webkit-text-stroke: 0.025em;
+}
+#start::after {
+  inset: 0 -1.1em 0 auto;
+  width: 0.74em;
+  background: linear-gradient(90deg, var(--gold) 50%, transparent 50% 75%, var(--gold) 75%);
+  filter: drop-shadow(0 0.16em var(--ink));
+}
+#start:hover,
+.buttons .primary:hover {
+  background: #ffef74;
+  transform: translateY(-2px) skewX(-11deg);
+}
+#start:active,
+.buttons .primary:active {
+  transform: translateY(2px) skewX(-11deg);
+}
+.keys kbd,
+#viewBtn kbd {
+  color: var(--ink);
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  border-radius: 0.3em;
+  box-shadow:
+    0 0.1em var(--ink),
+    inset 0 -0.16em #efa816;
+  font-weight: 900;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* Paint behind the instruments without moving their readouts or hit areas. */
+.chrono,
+#speedo {
+  isolation: isolate;
+  background: none;
+}
+.chrono::before,
+#speedo::before {
+  inset: -3% -8% -1% -6%;
+  background: linear-gradient(100deg, #070b0fef, #0c1419b8 75%, #08101466);
+  clip-path: var(--scuff);
+}
+#speedo::before {
+  transform: rotate(180deg);
+}
+#timer,
+#total {
+  transform: skewX(-9deg);
+}
+#metres,
+#total {
+  font-weight: 900;
+  color: var(--gold);
+}
+.route,
+.rev,
+#gearValue {
+  border-radius: 0;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 3px var(--ink);
+}
+#order li {
+  border-radius: 0;
+  transform: skewX(-6deg);
+}
+#order li.mine {
+  background: linear-gradient(100deg, #ffb51c, var(--gold));
+  color: var(--ink);
+  text-shadow: none;
+  font-weight: 900;
+}
+#order .mine small {
+  color: inherit;
+}
+#order .mine b {
+  outline: 1px solid var(--ink);
+}
+#signal.big {
+  transform: translateX(-50%) rotate(-4deg) skewX(-9deg);
+  color: var(--paper);
+  -webkit-text-stroke: 0.13em var(--ink);
+}
+#signal.big:not(:empty)::after {
+  bottom: 0;
+  height: 0.6em;
+  left: -0.58em;
+  right: -0.65em;
+}
+[data-mode='ride'] #signal.big {
+  color: var(--gold);
+}
+#dialog {
+  border-radius: 2px;
+  background: linear-gradient(125deg, #1e272bf7, #0c1216fa 66%);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 7px var(--ink),
+    0 24px 90px #0005;
+}
+@media (max-width: 620px), (max-height: 530px) {
+  #courseName::after,
+  #title::after {
+    bottom: -0.035em;
+  }
+  .chrono::before {
+    inset-inline: -4%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode='ride'] #signal.big:not(:empty) {
+    animation: stamp 0.17s ease-out;
+  }
+}

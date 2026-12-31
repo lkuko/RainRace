@@ -1,0 +1,538 @@
+/* In-ride prompts share the same paint strokes, numbers and charge strip. */
+#hud .stunt {
+  --cream: #fff8df;
+  --ink: #120f0d;
+  --accent: #ffbe24;
+  --hot: #ff5b17;
+  position: absolute;
+  display: grid;
+  isolation: isolate;
+  width: max-content;
+  min-width: 9em;
+  gap: 0.26em;
+  padding: 0.45em 0.58em;
+  border-radius: 0;
+  background: none;
+  color: var(--cream);
+  font-size: clamp(16px, min(1.44vw, 2.55vh), 27px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: none;
+  text-align: left;
+  transform: rotate(-3deg) skew(-6deg);
+  animation: stamp 0.17s ease-out;
+}
+#hud button.stunt {
+  pointer-events: auto;
+  touch-action: none;
+}
+#hud .stunt::before,
+#hud .stunt::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+#hud .stunt::before {
+  inset: 12% -4% 0 -7%;
+  background: linear-gradient(102deg, #070c10d1, #0c1419a3 74%, #08101466);
+  clip-path: polygon(
+    0 20%,
+    12% 9%,
+    7% 9%,
+    82% 0,
+    63% 10%,
+    100% 8%,
+    92% 22%,
+    98% 21%,
+    94% 50%,
+    100% 46%,
+    88% 82%,
+    96% 81%,
+    70% 93%,
+    75% 95%,
+    2% 100%,
+    8% 86%,
+    0 86%,
+    9% 52%,
+    4% 54%,
+    10% 27%
+  );
+}
+#hud .stunt::after {
+  height: 0.65em;
+  inset: auto -0.4em 0.94em -1.1em;
+  transform: rotate(-3deg);
+  background: linear-gradient(90deg, var(--hot), var(--accent));
+  clip-path: polygon(0 44%, 66% 5%, 47% 28%, 100% 0, 83% 36%, 98% 42%, 77% 67%, 14% 92%, 24% 68%, 7% 83%, 14% 55%);
+}
+#hud button.stunt:hover::before {
+  background: linear-gradient(112deg, #120e08e6, #662b09af);
+}
+.stunt .cue,
+.stunt strong {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+  line-height: 1.08;
+  -webkit-text-stroke: 0.24em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.12em var(--ink);
+}
+.stunt .cue {
+  font-size: 0.92em;
+  letter-spacing: 0.01em;
+}
+#hud .cue kbd {
+  font-weight: 900;
+  font-size: 1.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  margin: 0;
+  padding: 0 0.4em;
+  min-width: 1.8em;
+  height: 1.6em;
+  background: var(--gold);
+  border: 0.14em solid var(--ink);
+  color: var(--ink);
+  border-radius: 0.25em;
+  box-shadow:
+    0 0.09em var(--ink),
+    inset 0 -0.13em #efa816;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.stunt .cue b {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 1.18em;
+  font-weight: 900;
+  -webkit-text-stroke-width: 0.19em;
+}
+#hud .stunt strong {
+  font-size: 2.15em;
+  letter-spacing: -0.05em;
+  font-weight: 900;
+  gap: 0;
+  -webkit-text-stroke-width: 0.14em;
+  text-shadow:
+    0.028em 0.085em var(--ink),
+    0 0.11em 0.18em #080c10a3;
+}
+.stunt strong em {
+  font-size: 0.76em;
+  font-style: normal;
+  font-stretch: 78%;
+  margin-left: auto;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  -webkit-text-stroke-width: 0.17em;
+}
+.charge {
+  position: relative;
+  display: block;
+  height: 0.73em;
+  margin-top: 0.15em;
+  border: max(0.14em, 2px) solid var(--ink);
+  background: #c6d6da87;
+  box-shadow:
+    0 0.07em var(--ink),
+    inset 0 0.1em #fff5;
+  transform: rotate(1.8deg);
+  overflow: hidden;
+}
+.charge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(100deg, var(--hot), var(--accent));
+  transform-origin: left;
+}
+#kickBtn,
+#lockBtn {
+  bottom: max(18vh, 102px);
+}
+#kickBtn {
+  left: var(--side);
+}
+#kickBtn .charge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / 3 - 2px),
+    var(--ink) calc(100% / 3 - 2px) calc(100% / 3)
+  );
+}
+#lockBtn {
+  right: var(--side);
+}
+#lockTip {
+  position: absolute;
+  right: 0.7em;
+  bottom: 100%;
+  padding: 0.2em 0.6em;
+  background: #100f0ed9;
+  color: #ffcb50;
+  font-weight: 800;
+  font-size: 0.78em;
+  border-right: 0.23em solid #ff881a;
+}
+#hud:has(#onRight:not([hidden])) #lockTip {
+  display: none;
+}
+#hud #onRight {
+  right: calc(var(--side) + max(4.6vw, 10vh));
+}
+#hud #lockBtn {
+  min-width: 10.2em;
+}
+#hud :is(#outcome, #threat) {
+  left: 50%;
+  translate: -50% 0;
+}
+#hud #fallCard {
+  left: calc(var(--side) + 1.2vw);
+  bottom: max(12vh, 88px);
+  font-size: clamp(18px, min(1.95vw, 3.2vh), 35px);
+  width: 12em;
+  justify-content: stretch;
+  font-stretch: 85%;
+}
+#fallCard .riseCue {
+  justify-content: center;
+  margin-top: 0.18em;
+}
+#hud #threat,
+#hud #outcome.bad {
+  --hot: #fa2618;
+  --accent: #ff7b33;
+}
+#hud #threat {
+  top: 23%;
+  justify-items: stretch;
+}
+#threat .cue,
+#outcome .cue {
+  color: var(--accent);
+  justify-content: center;
+}
+#hud #outcome {
+  top: 23%;
+  justify-items: center;
+}
+#hud #outcome::after {
+  bottom: 0.31em;
+}
+#hud #outcome strong {
+  color: var(--accent);
+}
+#bare {
+  position: absolute;
+  right: var(--side);
+  bottom: max(20vh, 108px);
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  padding: 0.37em 0.68em;
+  font-size: clamp(12px, 1vw, 19px);
+  font-weight: 800;
+  color: #ffc264;
+  background: #110e0bcc;
+  border-left: 0.22em solid #ff882e;
+  transform: skew(-7deg);
+}
+#reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(40px, 5.35vh, 76px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: #fff5cc;
+  font-size: clamp(12px, 1.06vw, 18px);
+  font-weight: 900;
+  border: 2px solid #19120c;
+  border-radius: 50%;
+  background: #120f0dc4;
+  box-shadow: 0 2px 7px #0006;
+}
+#reticle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold), #ff7115 var(--sweep), #fff6 var(--sweep));
+  mask: radial-gradient(closest-side, transparent 75%, #000 78%);
+}
+#reticle::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: var(--gold);
+}
+#hud:has(#duel:not([hidden]) :is(#threat, #outcome):not([hidden])) #signal.big {
+  opacity: 0;
+}
+#hud:has(#duel:not([hidden]) :is(#threat, #outcome):not([hidden])) #signal:not(.big) {
+  top: 39%;
+}
+@keyframes stamp {
+  from {
+    scale: 1.14;
+    opacity: 0.7;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (max-width: 1100px) {
+  body .keys {
+    gap: 1.24vw;
+    font-size: clamp(11px, 1.23vw, 14px);
+  }
+  .keys:has(#lockHint:not([hidden])) span:has([data-bind='pause']) {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  .keys:has(#lockHint:not([hidden])) span:has([data-bind='recover']) {
+    display: none;
+  }
+}
+@media (max-width: 620px), (max-height: 540px) {
+  #hud .stunt {
+    font-size: clamp(12px, min(3.5vw, 3.35vh), 15px);
+  }
+  #hud #fallCard {
+    font-size: clamp(15px, min(4vh, 4.7vw), 21px);
+  }
+  #hud #threat,
+  #hud #outcome {
+    top: max(23%, 78px);
+  }
+  #lockTip {
+    display: none;
+  }
+  #hud #onRight {
+    right: 1.8vw;
+  }
+  #kickBtn,
+  #lockBtn {
+    bottom: max(17vh, 87px);
+  }
+  #bare {
+    bottom: max(17vh, 90px);
+  }
+}
+@media (max-height: 540px) {
+  #hud .nearby {
+    top: 45%;
+  }
+  #hud #onRight {
+    right: calc(var(--side) + 13vh);
+  }
+  #hud #fallCard {
+    bottom: 9vh;
+    font-size: clamp(13px, 3.65vh, 18px);
+  }
+  #hud #speedo {
+    font-size: 11px;
+    bottom: 3vh;
+  }
+  #kickBtn,
+  #lockBtn,
+  #bare {
+    bottom: max(16vh, 70px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .stunt {
+    animation: none;
+  }
+}
+#hud #fallCard.vault {
+  --accent: var(--gold);
+  --hot: #ff7321;
+}
+#hud #fallCard.vault::before {
+  background: linear-gradient(103deg, #0f151a, #722a0dd9);
+}
+#hud #fallCard.landed strong,
+#riseAction {
+  color: var(--accent);
+}
+#hud #fallCard[aria-disabled='true'] {
+  pointer-events: none;
+}
+#hud #fallCard.dazed {
+  --accent: #ffc471;
+  --hot: #ff644f;
+}
+#hud #fallCard.dazed::before {
+  background: linear-gradient(105deg, #190f1a, #63202ce8);
+}
+#fallCard .riseCue {
+  min-height: 1.6em;
+}
+#hud #fallCard::after {
+  bottom: 2.88em;
+  clip-path: none;
+  mask: var(--swash);
+}
+#riseAction {
+  letter-spacing: 0.07em;
+}
+/* Leave the silhouette and the swinging boot clear. Keep the clock,
+   the pause button and live touch controls available throughout. */
+#hud:has(#vaultInk:not([hidden])) :is(.route,#raceHud,#map,.nearby) {
+  visibility:hidden;
+}
+#hud #fallCard.vault {
+  pointer-events:none;
+  width:10.5em;
+  min-width:0;
+  bottom:10vh;
+  left:4vw;
+  transform:rotate(-6deg) skewX(-10deg);
+}
+#hud #fallCard.vault strong {
+  font-size:2.9em;
+  color:var(--paper);
+  letter-spacing:-.045em;
+}
+#hud #fallCard.vault.landed strong {
+  color:var(--gold);
+}
+#hud #fallCard.vault .charge, #fallCard.vault em {
+  display:none;
+}
+#hud #fallCard.vault::before {
+  background:linear-gradient(100deg, #050611 5%,#120e18ed 87%,#1e111300);
+}
+#hud #fallCard.vault::after {
+  height:.85em;
+  bottom:2.15em;
+}
+#hud #fallCard.vault #riseAction {
+  margin-top:0;
+  font-size:.9em;
+}
+#vaultInk, #vaultInk i,#cut {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+#vaultInk {
+  overflow:hidden;
+  background:radial-gradient(ellipse,transparent 46%,#070712aa 83%,#090710 100%);
+}
+#vaultInk i {
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  mask:radial-gradient(ellipse,transparent 37%,#000 66%);
+}
+#vaultInk i+i {
+  opacity:.84;
+  mask:radial-gradient(ellipse,transparent 32%,#000 70%);
+}
+#cut {
+  inset:-2% -33%;
+  z-index:1;
+  background:linear-gradient(90deg,#ff6319 7%, #ffb41c 12%, #ffed3e 18%, #0a0c13 18% 19%, #ffe028 19% 20%, #fff7c9 20% 20.4%, #12111b 20.4%, #080916 58%,#101019 75%,#ff6513 75%,#ffde16 89%);
+  clip-path:polygon(3% 0,93% 0,82% 11%,97% 6%,85% 19%,90% 16%,79% 28%,99% 19%,87% 33%,95% 30%,82% 45%,94% 41%,87% 54%,98% 48%,87% 60%,89% 61%,81% 71%,100% 65%,88% 78%,97% 75%,84% 91%,91% 89%,85% 100%,7% 100%,17% 89%,3% 95%,16% 78%,9% 82%,13% 77%,1% 80%,9% 69%,6% 69%,18% 55%,0% 62%,12% 48%,9% 49%,15% 41%,4% 46%,11% 35%,8% 35%,17% 24%,3% 31%,10% 19%,2% 21%,17% 8%);
+}
+#cut::before, #cut::after {
+  content:'';
+  position:absolute;
+  inset:8% 14% 7% 13%;
+  background:linear-gradient(100deg,#ff6513, #ffeb22 57%,#fff7b4);
+  mask:var(--swash);
+  transform:rotate(-4deg);
+}
+#cut::after {
+  inset:13% 2% 10% 18%;
+  background:#11121c;
+  transform:rotate(-8deg);
+}
+@media (min-width:621px) and (max-aspect-ratio:3/2) {
+  #hud #fallCard.vault {
+    font-size:clamp(13px,1.7vw,28px);
+    bottom:6vh;
+    left:3vw;
+  }
+}
+@media (max-width:620px) and (min-height:541px) {
+  #hud #fallCard, #hud #fallCard.vault {
+    left:50%;
+    translate:-50% 0;
+    bottom:max(13vh,95px);
+  }
+  #hud #fallCard.vault {
+    font-size:clamp(14px,min(2.1vh,4.8vw),20px);
+  }
+  #cut {inset:-2% -72%;}
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud button.stunt {
+    animation: none;
+  }
+  #hud :is(#kickBtn, #lockBtn) {
+    width: var(--combat-w);
+    height: clamp(56px, 15.5dvh, 72px);
+    min-width: 0;
+    padding: 4px 7px;
+    font-size: clamp(11px, 2.9dvh, 14px);
+    gap: 1px;
+    transform: none;
+    touch-action: none;
+  }
+  #hud :is(#kickBtn, #lockBtn) strong {
+    font-size: 1.8em;
+  }
+  #hud :is(#kickBtn, #lockBtn) kbd,
+  #lockTip {
+    display: none;
+  }
+  #hud #fallCard,
+  #hud #fallCard.vault {
+    left:auto;
+    right:var(--touch-right);
+    bottom:var(--touch-bottom);
+    translate:none;
+    width:calc(var(--primary) + var(--secondary) + var(--gap));
+    min-width:0;
+    height:var(--drive-h);
+    padding:8px 10px;
+    border:3px solid #120f0d;
+    border-radius:2px;
+    color:#fff8df;
+    background:#10242b;
+    box-shadow:5px 5px #120f0d;
+    z-index:20;
+    place-content:center;
+    font-size:clamp(12px,3.2vh,16px);
+    transform:rotate(-2deg) skewX(-6deg);
+    pointer-events:auto;
+  }
+  #hud #fallCard .cue { white-space: normal; }
+  #hud #fallCard .cue b { white-space: nowrap; }
+  #hud #fallCard .riseCue {
+    margin-top:0;
+    justify-content:flex-start;
+  }
+  #hud #fallCard .riseCue kbd {
+    display:none;
+  }
+  #hud #fallCard::before {
+    display:none;
+  }
+  #hud #fallCard::after {
+    bottom:3.15em;
+  }
+}
